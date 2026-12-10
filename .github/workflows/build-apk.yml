@@ -9,7 +9,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
 
     steps:
       - name: Checkout source
@@ -26,6 +26,20 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            pkg-config \
+            python3 \
+            curl \
+            unzip \
+            patch \
+            autoconf \
+            automake \
+            libtool
 
       - name: Install Android SDK components
         shell: bash
@@ -53,14 +67,32 @@ jobs:
         run: |
           rustup toolchain install 1.93.0
           rustup default 1.93.0
-          rustup target add aarch64-linux-android
-          rustup target add armv7-linux-androideabi
-          rustup target add x86_64-linux-android
+          rustup target add \
+            aarch64-linux-android \
+            armv7-linux-androideabi \
+            x86_64-linux-android
+
+      - name: Fetch Sherpa ONNX libraries
+        run: |
+          bash tools/fetch-sherpa-onnx.sh
+
+      - name: Build Bergamot translation library
+        run: |
+          bash tools/bergamot/build-android.sh arm64-v8a
+
+      - name: Verify native libraries
+        run: |
+          chmod +x gradlew
+          ./gradlew \
+            :app:verifySherpaOnnxLibs \
+            :app:verifyBergamotLib \
+            --no-daemon
 
       - name: Build APK
         run: |
-          chmod +x gradlew
-          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+          ./gradlew :app:assembleDebug \
+            --no-daemon \
+            --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
