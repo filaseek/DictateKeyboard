@@ -14,6 +14,7 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
         with:
+          repository: DevEmperor/DictateKeyboard
           ref: v6.5.1
           fetch-depth: 0
           submodules: recursive
